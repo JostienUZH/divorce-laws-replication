@@ -14,7 +14,7 @@ Empirical Methods (03VL22MO0010), University of Zurich, HS 2026.
 
     Replication Package Problem Set 3/
       20701926_21053228_22709844_22712012_PS3.R   master script, runs everything
-      Stevenson_Wolfers_2006_divorce.csv          analysis data
+      Stevenson_Wolfers_2006_divorce.csv          analysis data (converted from the .rda to a .csv)
       figures/                                    created on run
 
 ## How to run
@@ -40,8 +40,4 @@ Script sections are RStudio-foldable — use the outline pane (Ctrl+Shift+O).
 
 ## Data
 
-The analysis dataset comes from the authors' replication package for the QJE
-article: Stevenson, B., & Wolfers, J. (2003). Bargaining in the shadow of the law: Divorce laws and family
-distress (NBER Working Paper No. 10175). National Bureau of Economic Research.
-https://doi.org/10.3386/w10175. Their code and output are not reproduced here;
-all code in this repository is our own.
+The analysis dataset comes from the authors' replication package https://github.com/evanjflack/bacondecomp/tree/master/data (file: divorce.rda)
