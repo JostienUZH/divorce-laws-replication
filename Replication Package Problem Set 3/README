@@ -41,5 +41,7 @@ Script sections are RStudio-foldable — use the outline pane (Ctrl+Shift+O).
 ## Data
 
 The analysis dataset comes from the authors' replication package for the QJE
-article: <LINK> (accessed <DATE>). Their code and output are not reproduced here;
+article: Stevenson, B., & Wolfers, J. (2003). Bargaining in the shadow of the law: Divorce laws and family
+distress (NBER Working Paper No. 10175). National Bureau of Economic Research.
+https://doi.org/10.3386/w10175. Their code and output are not reproduced here;
 all code in this repository is our own.
