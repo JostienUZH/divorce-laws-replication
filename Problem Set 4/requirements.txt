@@ -1,0 +1,5 @@
+pandas
+numpy
+pyfixest
+streamlit
+plotly
