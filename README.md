@@ -1,4 +1,13 @@
-# Hello world
-## This is a replication file
+# Divorce Laws Replication — UZH Empirical Methods
 
-This is a test message to see if it works
+Replication and interactive extension of Stevenson and Wolfers (2006),
+*Bargaining in the Shadow of the Law: Divorce Laws and Family Distress*.
+
+## Interactive website
+
+https://divorce-laws-replication-uzh-2026.streamlit.app/
+
+## Repository structure
+
+- `Replication Package Problem Set 3/` — replication code and data for Problem Set 3
+- `Problem Set 4/` — Streamlit website and interactive extension
