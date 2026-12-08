@@ -315,9 +315,9 @@ if page == MAIN:
 
     st.markdown(
         """
-Between 1969 and 1985, thirty-seven US states replaced mutual-consent divorce
-with **unilateral divorce**: either spouse could end a marriage without the
-other agreeing. Stevenson and Wolfers asked whether that changed what happened
+Between 1969 and 1985, 36 US states and the District of Columbia replaced
+mutual-consent divorce with **unilateral divorce**: either spouse could end a
+marriage without the other agreeing. Stevenson and Wolfers asked whether that changed what happened
 *inside* marriages, not just how many of them ended.
 
 The idea is bargaining. If you can leave without permission, your threat to
@@ -327,34 +327,49 @@ never divorce at all.
         """
     )
 
-    st.subheader("What we found")
+    paper_avg, paper_avg_se = A.PAPER_2F_AVG
+    _, (rep_avg, rep_avg_se) = dynamic("Female", True)
+
+    with st.container(border=True):
+        st.subheader("Paper summary")
+        st.markdown(
+            """
+**Research question.** Did unilateral divorce laws change family well-being,
+in particular female suicide, by changing bargaining power inside marriage?
+
+**Main takeaway.** We closely replicate the paper's gradual decline in female
+suicide, but the precision and magnitude are sensitive to inference, sample
+construction and the estimator. The modern DiD estimates should therefore be
+read as a robustness check, not as proof of a single "true" effect.
+            """
+        )
+
+        c1, c2, c3 = st.columns(3)
+        stat(c1, "Original paper", neg(f"{paper_avg:.1f}%"),
+             f"20-year average, preferred specification (SE {paper_avg_se:.1f})")
+        stat(c2, "Our replication", neg(f"{rep_avg:.1f}%"),
+             f"same specification (SE {rep_avg_se:.1f})")
+        stat(c3, "Modern DiD extension",
+             neg(f"{REPORT['cs_never_treated']['att']}%"),
+             "Callaway–Sant'Anna, 42 states; never-treated controls")
+
     st.markdown(
         """
-- **The direction holds.** Female suicide fell after reform and kept falling
-  for two decades. Male suicide did not move, which is what makes the result
-  credible: a general improvement in a state would have moved both.
-- **The published certainty was not earned.** A state's suicide rate tracks its
-  own past. Once the standard errors allow for that, the estimate is unchanged
-  but no longer statistically significant.
-- **The published size was too small.** The usual method quietly compares
-  newly-reforming states against states that reformed earlier and are still
-  responding. A method that avoids this finds an effect about three times
-  larger.
-- **The answer depends on who you compare.** The same data and the same
-  question give −5.6%, −0.6% or −19.4% depending on which states are in and how
-  the years after reform are weighted.
+- **The main pattern replicates.** Female suicide declines gradually after
+  reform; there is no comparable long-run pattern for men. That weakens broad
+  state-level explanations that should affect both sexes similarly, but it does
+  not rule out female-specific confounders.
+- **Inference is sensitive to serial correlation.** In our separate static TWFE
+  extension, the estimate remains −5.6%, but the standard error rises from 2.2
+  to 4.3 when we cluster by state, removing conventional significance.
+- **Magnitude is estimator- and sample-sensitive.** Dropping the nine states
+  already treated before 1964 changes the static TWFE estimate to −0.6%, while
+  Callaway–Sant'Anna on those same 42 states gives −19.4%.
+- **That spread is a warning, not a winner.** The alternative estimates answer
+  related but not identical questions and rely on different comparison groups
+  and aggregation rules.
         """
     )
-
-    c1, c2, c3 = st.columns(3)
-    stat(c1, "As published", neg(f"{REPORT['twfe_robust']['att']}%"),
-         "20-year average, the paper's own method")
-    stat(c2, "Same model, honest errors",
-         neg(f"{REPORT['twfe_clustered']['att']}%"),
-         "identical estimate, no longer significant")
-    stat(c3, "Method built for staggered reform",
-         neg(f"{REPORT['cs_never_treated']['att']}%"),
-         "Callaway–Sant'Anna, 42 states")
 
     st.divider()
 
@@ -504,11 +519,11 @@ never divorce at all.
                 .assign(variable=lambda t: t["variable"].map(
                     lambda v: CONTROL_LABELS.get(v, v)))
                 .rename(columns={
-                    "variable": "Variable", "gamma": "γ  (on suicide)",
-                    "delta": "δ  (moved by reform)",
-                    "bias_pp": "Implied bias (pp)"}))
-        numbers("Implied bias from every control", full.round(4),
-                "Sorted by the size of the implied bias.")
+                    "variable": "Variable", "gamma": "γ  (partial association with suicide)",
+                    "delta": "δ  (association with reform)",
+                    "bias_pp": "Implied coefficient change (pp)"}))
+        numbers("Coefficient change from each observed control", full.round(4),
+                "Sorted by the absolute size of the one-at-a-time coefficient change.")
 
     st.markdown(
         """
@@ -517,11 +532,15 @@ happened to improve in exactly the states that reformed first. Suicide would
 have dropped in those states anyway, and we would be handing the credit to the
 wrong thing.
 
-Something can only fool us like that if two things are true at once. It has to
-affect suicide, which is **γ** below. And the law has to have actually changed
-it, which is **δ** below. If either one is zero, leaving it out of the
-regression costs us nothing at all. Multiply the two together and you get
-exactly how far off the estimate is.
+For an omitted variable to change the coefficient, two partial relationships
+must be present. It must be related to suicide conditional on the other terms in
+the model, captured by **γ**, and it must also be systematically related to
+reform status, captured by **δ**. If either relationship is zero, omitting that
+variable does not change the treatment coefficient in this nested regression.
+
+The product γ × δ is the exact coefficient change between the short and long
+regressions shown here. It is not, by itself, proof of causal omitted-variable
+bias unless the longer specification is correctly identified.
 
 Pick a variable and see how it does on both counts.
         """
@@ -533,11 +552,11 @@ Pick a variable and see how it does on both counts.
 
     o = ovb_one(var)
     v1, v2, v3 = st.columns(3)
-    stat(v1, "γ — effect on suicide", neg(f"{o['gamma']:+.3f}"),
+    stat(v1, "γ — partial relation with suicide", neg(f"{o['gamma']:+.3f}"),
          f"p = {o['gamma_p']:.2f}" + ("" if o["gamma_p"] < 0.1 else ", not significant"))
-    stat(v2, "δ — moved by reform", neg(f"{o['delta']:+.3f}"),
+    stat(v2, "δ — association with reform", neg(f"{o['delta']:+.3f}"),
          f"p = {o['delta_p']:.2f}" + ("" if o["delta_p"] < 0.1 else ", not significant"))
-    stat(v3, "Implied bias", neg(f"{o['bias_pp']:+.2f} pp"),
+    stat(v3, "Implied coefficient change", neg(f"{o['bias_pp']:+.2f} pp"),
          neg(f"on an estimate of {o['short_pp']:.1f}%"))
 
     # The whole argument of this section is one of scale: every possible bias
@@ -557,7 +576,7 @@ Pick a variable and see how it does on both counts.
         annotation_font=dict(color=RED, size=13))
     fig_ovb.update_layout(
         height=520, margin=dict(l=0, r=0, t=30, b=0), plot_bgcolor="white",
-        xaxis=dict(title="Bias from leaving this variable out (pp)",
+        xaxis=dict(title="Coefficient change when this variable is omitted (pp)",
                    range=[o["short_pp"] - 0.7, 1.2], gridcolor="#EEE",
                    zerolinecolor="#999", zerolinewidth=1),
         yaxis=dict(autorange="reversed", title=None, tickfont=dict(size=12)))
@@ -573,22 +592,18 @@ Pick a variable and see how it does on both counts.
     worst = allb.iloc[0]
     fem = allb[allb["variable"] == "femep"].iloc[0]
     st.info(
-        "**So: can anything else explain it?** Not in this data. The worst "
-        f"offender is {CONTROL_LABELS[worst['variable']].split(' (')[0]}, and "
-        f"even it shifts the estimate by only "
-        + neg(f"{worst['bias_pp']:+.2f} pp")
-        + f", roughly {abs(o['short_pp'] / worst['bias_pp']):.0f} times too "
-        "small to account for a result of "
-        + neg(f"{o['short_pp']:.1f}%") + ". The other fourteen are smaller "
-        "still.\n\n"
-        "The objection people actually raise is that women's improving "
-        "employment is the real cause. That one points the wrong way for the "
-        f"sceptic: its bias is " + neg(f"{fem['bias_pp']:+.2f} pp")
-        + ", so putting it in the regression makes the divorce effect slightly "
-        "stronger rather than weaker.\n\n"
-        "What this cannot do is rule out something nobody measured. It clears "
-        "the fifteen variables we have, which is worth saying, but it is not "
-        "the same as proving the law caused the fall."
+        "**Do the observed controls explain the estimate?** Not much in these "
+        "one-at-a-time checks. The largest coefficient change among the fifteen "
+        f"observed controls is {CONTROL_LABELS[worst['variable']].split(' (')[0]} "
+        "at " + neg(f"{worst['bias_pp']:+.2f} pp") + ".\n\n"
+        "For the female-to-male employment ratio, the implied change is "
+        + neg(f"{fem['bias_pp']:+.2f} pp")
+        + ", opposite to the negative-bias mechanism discussed in our report. "
+        "Neither component is individually statistically significant.\n\n"
+        "These checks do not rule out unobserved confounders, combinations of "
+        "omitted variables, or post-treatment controls. They only show that the "
+        "observed proxies considered here do not account for much of the static "
+        "TWFE coefficient."
     )
 
     st.divider()
@@ -603,16 +618,14 @@ Pick a variable and see how it does on both counts.
                      "rule out?"):
         st.markdown(
             """
-Anything that improved conditions in a state generally, a better economy,
-better health services, a change in how deaths are certified, would be
-expected to move both series. Only the female series moves, so those
-explanations are hard to sustain. The male series is acting as a placebo.
+Broad state-level shocks that affect women and men similarly would tend to
+move both series. The absence of a comparable male pattern therefore weakens
+those explanations, so the male series is useful as a placebo comparison.
 
-What it cannot rule out is anything affecting women specifically that happened
-to arrive alongside reform: changing female labour-market opportunities,
-changing norms about women's autonomy, or a change in how women's deaths in
-particular were recorded. A placebo only rules out the confounders it shares
-with the treated group.
+It does not rule out female-specific confounders that changed around reform,
+such as women's labour-market opportunities, social norms, or gender-specific
+changes in death classification. A placebo only addresses confounders that it
+shares with the treated outcome.
             """
         )
 
@@ -645,23 +658,24 @@ the original analysis looked more precise than the data supports.
 They differ in which comparisons are used and how the years after reform are
 weighted.
 
-**−5.6%** leans on the nine always-unilateral states acting as controls. They
-are not untreated: they are twenty-plus years into their own reform, where the
-effect is largest. Differencing against a deeply-treated group inflates the
-apparent decline.
+**−5.6%** is the full-sample static TWFE estimate. The Goodman–Bacon
+decomposition shows that a large share of its identifying weight comes from
+comparisons involving already-treated states. But the contaminated components
+have offsetting signs: their average estimate is almost the same as the clean
+comparisons, so the decomposition does **not** establish a clear bias direction.
 
-**−0.6%** removes them but still uses one dummy for "currently unilateral".
-That averages the whole post-reform period, including the early years when the
-effect is near zero, and still lets earlier reformers serve as controls for
-later ones.
+**−0.6%** is the same static TWFE specification after dropping the nine states
+that were already treated before 1964. The large change shows that the static
+estimate is highly sensitive to which states form the comparison group.
 
-**−19.4%** uses only not-yet-reformed states as controls, estimates a separate
-effect for each cohort and horizon, and aggregates with weights that cannot go
-negative. Because the effect grows from about −7% in the first five years to
-about −28% after sixteen, respecting that path rather than flattening it
-produces a much larger average.
+**−19.4%** is Callaway–Sant'Anna on those same 42 states, using the five
+**never-treated** states as controls. It estimates cohort- and time-specific
+effects and then aggregates them with non-negative weights. The corresponding
+not-yet-treated specification is −16.0%, not −19.4%.
 
-The data never changed. All three answer slightly different questions.
+The data source is the same, but the samples, comparison groups and aggregation
+rules differ. The spread therefore shows estimator and specification
+sensitivity; it does not prove that −19.4% is the single true causal effect.
             """
         )
 
@@ -697,11 +711,11 @@ result even though we do not believe the precision.
 
     st.markdown(
         """
-Nothing happens in the year the law changes. The decline appears around six
-years later and keeps deepening for two decades. That pattern is itself
-evidence about the mechanism: if the law simply let unhappy women leave, the
-effect would arrive at once, because filings spike immediately. A slow build is
-what changing the balance of power inside continuing marriages looks like.
+The estimated decline is small around the reform date and becomes more
+negative at longer horizons. This delayed pattern is **consistent with** the
+paper's bargaining mechanism, because changes inside continuing marriages may
+take time to emerge. It does not identify that mechanism by itself: other
+time-varying factors could also generate a gradual pattern.
         """
     )
 
@@ -712,8 +726,9 @@ what changing the balance of power inside continuing marriages looks like.
         ectl = st.toggle("Include controls", value=True, key="ectl")
         st.caption(
             "The series is centred so the pre-reform points average zero, "
-            "following the authors. The flat run-up is therefore partly "
-            "imposed, not discovered."
+            "following the authors. Re-centering fixes only the average level "
+            "of the pre-period; it does not flatten the pattern across the lead "
+            "coefficients. Shading is ±1 standard error, not a 95% confidence interval."
         )
     fig_es = go.Figure()
     for s, col in [("Female", BLUE), ("Male", RED)]:
@@ -836,9 +851,10 @@ exactly the setting in which conventional standard errors understate
 uncertainty. Once that is corrected the estimate is unchanged and the
 significance is gone.
 
-This is the honest summary: the *direction* of the effect survives everything
-we tried, and the *magnitude* does not survive anything. Our Extension is about
-why.
+The cautious summary is that many of our main specifications remain negative,
+but both magnitude and statistical significance are sensitive to specification.
+Some sample choices can even change the sign. Our Extension shows where that
+sensitivity comes from.
         """
     )
 
@@ -858,7 +874,7 @@ We took the same data and asked what it is actually made of.
 
     # ---- bacon -------------------------------------------------------------
     b1, b2 = st.columns([0.8, 0.2])
-    b1.header("What the published number is made of")
+    b1.header("What the static TWFE estimate is made of")
     bac = pd.DataFrame(PRE["bacon"]["rows"])
     with b2:
         st.write("")
@@ -872,11 +888,10 @@ We took the same data and asked what it is actually made of.
     st.markdown(
         """
 Goodman-Bacon showed that a two-way fixed-effects coefficient on staggered data
-is a weighted average of every possible before-and-after comparison in the
-panel. Some of those comparisons are honest, a state that just reformed
-against one that has not reformed yet. Others use a state that reformed
-*earlier* as the control, which is a problem, because that control is still
-responding to its own reform.
+is a weighted average of the 2×2 difference-in-differences comparisons in the
+panel. Some are clean comparisons using untreated controls. Others use a state
+that reformed *earlier* as the control, which can be problematic when treatment
+effects change over time.
         """
     )
 
@@ -893,8 +908,8 @@ responding to its own reform.
     st.plotly_chart(fig_b, width="stretch")
     st.caption(
         f"Green is clean, amber is contaminated. Only "
-        f"{100*PRE['bacon']['clean_share']:.1f}% of the published number comes "
-        f"from honest comparisons. The single largest block, "
+        f"{100*PRE['bacon']['clean_share']:.1f}% of the static TWFE weight comes "
+        f"from clean comparisons. The single largest block, "
         f"{100*[r for r in PRE['bacon']['rows'] if r['type'].startswith('Later vs Always')][0]['weight']:.1f}%, "
         "compares later reformers against the nine states that were already "
         "unilateral in 1964."
@@ -963,11 +978,11 @@ responding to its own reform.
                 f"""
 **Three things worth trying.**
 
-1. **All 51, controls off, correlation on.** About −5.6%, the paper's number,
-   and already not significant.
-2. **Drop the {len(always)} states already unilateral in 1964.** It collapses to
-   about −0.6%. Nearly the whole published result rested on states with no
-   observable "before".
+1. **All 51, controls off, correlation on.** About −5.6%, our full-sample
+   **static TWFE extension**, and already not significant with clustered errors.
+2. **Drop the {len(always)} states already unilateral in 1964.** The same static
+   specification moves to about −0.6%, showing strong sensitivity to states with
+   no observable pre-reform period.
 3. **Move the start of the sample forward to 1975.** The estimate turns
    *positive*. Lose the early years and you lose the pre-reform period for the
    states that reformed first, and the comparison stops meaning anything.
@@ -996,14 +1011,16 @@ responding to its own reform.
 
     st.markdown(
         f"""
-Callaway and Sant'Anna's estimator never uses an already-treated state as a
-control. It estimates a separate effect for each reform cohort at each horizon
-and combines them with weights that cannot go negative.
+Callaway and Sant'Anna's estimator avoids using already-treated states as
+controls. It estimates a separate effect for each reform cohort and period and
+aggregates those effects with non-negative weights.
 
-On the very same {PRE['cs']['n_states']} states where the old method gave
-−0.6%, it finds **{cs['att']}%** (se {cs['se']}). The contaminated comparisons
-were *hiding* the effect, not inventing it, which is the opposite of what
-people usually expect from the modern difference-in-differences literature.
+On the same {PRE['cs']['n_states']} states where the static TWFE specification
+gives −0.6%, the never-treated Callaway–Sant'Anna specification gives
+**{cs['att']}%** (se {cs['se']}). This large difference shows that the result is
+highly sensitive to the estimator and aggregation method. It does **not** by
+itself establish the direction of TWFE bias or prove that {cs['att']}% is the
+true causal effect.
         """
     )
 
@@ -1026,25 +1043,28 @@ people usually expect from the modern difference-in-differences literature.
                          yaxis_ticksuffix="%", showlegend=False)
     st.plotly_chart(fig_cs, width="stretch")
     st.caption(
-        "This is also why one number was never going to work. The effect keeps "
-        "growing for two decades; flattening that into a single coefficient "
-        "throws most of it away."
+        "The estimated effects become substantially more negative at longer "
+        "treatment horizons, although not monotonically. A single static "
+        "coefficient therefore compresses meaningful treatment-effect dynamics. "
+        "Shading is ±1 standard error."
     )
 
     st.subheader("What we would say about it")
     st.markdown(
         """
-The extension needs no new data, which is its main strength: it isolates the
-estimator rather than changing the evidence. It also carries its own check,
-the Bacon weights must sum to one and reproduce the original coefficient, and
-they do to five decimals.
+The extension uses the same underlying data source, which limits differences
+coming from data construction. But it does **not** isolate only the estimator:
+Callaway–Sant'Anna also changes the usable sample, comparison groups and
+aggregation rule. The Bacon decomposition provides an internal check because
+the weights sum to one and reproduce the static TWFE coefficient to five
+decimals.
 
 The limitations are real. The nine always-treated states have to be dropped, so
-the comparison is not quite like-for-like. Only five never-treated states
-remain as controls, which is thin, and the joint pre-trend test cannot even be
-computed on this sample. Several cohorts contain one or two states. We would
-not want to defend −19.4% as a precise figure, only as evidence that the
-published −5.6% was the wrong shape of answer.
+the comparison is not fully like-for-like. Only five never-treated states
+remain as controls, the joint pre-trend test cannot be computed on this sample,
+and several cohorts contain only one or two states. We therefore treat −19.4%
+as evidence of strong estimator and aggregation sensitivity, not as a precise
+or uniquely correct causal effect.
         """
     )
 
@@ -1106,9 +1126,9 @@ problem no amount of controls will fix.
 
     st.header("Every specification in one place")
     spec = pd.DataFrame([
-        ("TWFE, robust SE (as in paper)", REPORT["twfe_robust"], "1,683", "51"),
-        ("TWFE, clustered by state", REPORT["twfe_clustered"], "1,683", "51"),
-        ("TWFE, dropping always-treated", REPORT["twfe_drop_always"], "1,386", "42"),
+        ("Static TWFE, HC1 robust SE", REPORT["twfe_robust"], "1,683", "51"),
+        ("Static TWFE, clustered by state", REPORT["twfe_clustered"], "1,683", "51"),
+        ("Static TWFE, dropping always-treated", REPORT["twfe_drop_always"], "1,386", "42"),
         ("TWFE, alternative law coding", REPORT["twfe_lfdivlaw"], "1,683", "51"),
         ("Callaway–Sant'Anna, never-treated", REPORT["cs_never_treated"], "1,386", "42"),
         ("Callaway–Sant'Anna, not-yet-treated", REPORT["cs_not_yet_treated"], "1,386", "42"),
