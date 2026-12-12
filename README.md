@@ -2,6 +2,7 @@
 
 Replication and interactive extension of Stevenson and Wolfers (2006),
 *Bargaining in the Shadow of the Law: Divorce Laws and Family Distress*.
+
 The analysis dataset comes from the authors' replication package https://github.com/evanjflack/bacondecomp/tree/master/data (file: divorce.rda)
 
 ## Interactive website
