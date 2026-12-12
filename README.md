@@ -13,3 +13,4 @@ https://divorce-laws-replication-uzh-2026.streamlit.app/
 
 - `Replication Package Problem Set 3/` — replication code and data for Problem Set 3
 - `Problem Set 4/` — Streamlit website and interactive extension
+- Note on layout: .streamlit/config.toml and requirements.txt sit at the repository root rather than in Problem Set 4/, because Streamlit Community Cloud launches the app from the repository root and reads the theme and the dependencies from there. All other website files are in Problem Set 4/
